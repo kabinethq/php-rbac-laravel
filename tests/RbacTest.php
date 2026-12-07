@@ -42,8 +42,8 @@ final class RbacTest extends TestCase
         $app->register(RbacServiceProvider::class);
         $app->singleton(Kabinet::class, function ($app) {
             $kabinet = (new Kabinet)->allow(fn (object $user) => true)
-                ->resource(PostResource::class)->resource(NoteResource::class)
-                ->resource(RoleResource::class)->resource(AdminResource::class);
+                // Roles come with RBAC; admins, registered by hand, also with the app's own users.
+                ->resource(PostResource::class)->resource(NoteResource::class)->resource(AdminResource::class);
             Rbac::enable($kabinet, $app->make(Store::class));
 
             return $kabinet;
@@ -102,7 +102,7 @@ final class RbacTest extends TestCase
 
         $form = $this->getJson('/kabinet/resources/roles/schema')->assertOk()->json('form');
         $this->assertSame('CheckboxList', $form[1]['component']);
-        $this->assertSame(['Everything', 'Posts', 'Notes', 'Roles', 'Admins', 'Billing'], array_values(array_unique(array_column($form[1]['props']['options'], 'group'))));
+        $this->assertSame(['Everything', 'Posts', 'Notes', 'Admins', 'Roles', 'Billing'], array_values(array_unique(array_column($form[1]['props']['options'], 'group'))));
 
         $this->postJson('/kabinet/resources/roles/records', ['values' => ['name' => 'Editor', 'permissions' => ['posts.view', 'billing.refund']]])
             ->assertCreated()->assertJsonPath('values.permissions', ['posts.view', 'billing.refund']);
@@ -153,6 +153,27 @@ final class RbacTest extends TestCase
             ->assertFailed();
     }
 
+    public function test_enabling_rbac_brings_the_roles_resource(): void
+    {
+        $this->assertInstanceOf(RoleResource::class, app(Kabinet::class)->registeredResource('roles'));
+    }
+
+    public function test_an_apps_own_roles_resource_stays(): void
+    {
+        $this->app->forgetInstance(Kabinet::class);
+        $this->app->singleton(Kabinet::class, fn ($app) => tap((new Kabinet)->resource(OwnRoles::class), fn (Kabinet $kabinet) => Rbac::enable($kabinet, $app->make(Store::class))));
+
+        $this->assertInstanceOf(OwnRoles::class, app(Kabinet::class)->registeredResource('roles'));
+    }
+
+    public function test_without_rbac_no_roles_resource(): void
+    {
+        $this->app->forgetInstance(Kabinet::class);
+        $this->app->singleton(Kabinet::class, fn () => (new Kabinet)->resource(PostResource::class));
+
+        $this->assertNull(app(Kabinet::class)->registeredResource('roles'));
+    }
+
     public function test_the_panel_s_own_users_are_a_config_switch(): void
     {
         $this->app['config']->set('kabinet.users', 'kabinet');
@@ -164,6 +185,10 @@ final class RbacTest extends TestCase
 
         $this->assertSame(Admin::class, config('auth.providers.kabinet.model'));
         $this->assertSame('kabinet', config('auth.guards.kabinet.provider'));
+        // Their resource comes with them.
+        $this->app->forgetInstance(Kabinet::class);
+        $this->app->singleton(Kabinet::class, fn ($app) => tap(new Kabinet, fn (Kabinet $kabinet) => Rbac::enable($kabinet, $app->make(Store::class))));
+        $this->assertInstanceOf(AdminResource::class, app(Kabinet::class)->registeredResource('admins'));
     }
 
     public function test_the_panel_s_own_admins(): void
@@ -288,4 +313,17 @@ final class TrashableUser extends Model
     protected $table = 'users';
 
     protected $guarded = [];
+}
+
+/** An app's own roles screen, under the name the package would use. */
+final class OwnRoles extends \Kabinet\Resource
+{
+    public const MODEL = Role::class;
+
+    public const NAME = 'roles';
+
+    public function table(): \Kabinet\Table\Table
+    {
+        return \Kabinet\Table\Table::make([]);
+    }
 }
