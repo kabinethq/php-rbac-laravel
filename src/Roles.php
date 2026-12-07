@@ -2,6 +2,7 @@
 
 namespace Kabinet\Rbac\Laravel;
 
+use Kabinet\Backend;
 use Kabinet\Form\CheckboxList;
 use Kabinet\Rbac\Rbac;
 use Kabinet\Validation\Rule;
@@ -11,7 +12,7 @@ final class Roles extends CheckboxList
 {
     public static function make(string $key): static
     {
-        return parent::make($key)->label('Roles')->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all());
+        return parent::make($key)->label(Backend::translator()->translate('Roles'))->options(fn () => Role::query()->orderBy('name')->pluck('name', 'id')->all());
     }
 
     /**

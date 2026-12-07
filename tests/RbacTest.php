@@ -153,6 +153,20 @@ final class RbacTest extends TestCase
             ->assertFailed();
     }
 
+    public function test_rbac_speaks_ukrainian(): void
+    {
+        app()->setLocale('uk');
+        $this->signIn($this->holding([Rbac::ALL]));
+
+        $this->assertContains(['label' => 'Доступ', 'items' => [
+            ['label' => 'Адміністратори', 'icon' => 'users', 'resource' => 'admins'],
+            ['label' => 'Ролі', 'icon' => 'shield', 'resource' => 'roles'],
+        ]], $this->getJson('/kabinet/bootstrap')->assertOk()->json('menu'));
+        $form = $this->getJson('/kabinet/resources/roles/schema')->assertOk()->json('form');
+        $this->assertSame(['Назва', 'Права'], array_column(array_column($form, 'props'), 'label'));
+        $this->assertSame(['value' => 'posts.view', 'label' => 'Перегляд', 'group' => 'Posts'], $form[1]['props']['options'][1]);
+    }
+
     public function test_enabling_rbac_brings_the_roles_resource(): void
     {
         $this->assertInstanceOf(RoleResource::class, app(Kabinet::class)->registeredResource('roles'));

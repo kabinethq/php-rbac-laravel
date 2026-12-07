@@ -27,6 +27,7 @@ final class RbacServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+        $this->loadJsonTranslationsFrom(Rbac::TRANSLATIONS);
 
         $this->callAfterResolving(Kabinet::class, function (Kabinet $kabinet) {
             // The app enabled RBAC while building the panel, if at all.
