@@ -1,7 +1,7 @@
 # kabinet/rbac-laravel
 
 `kabinet/rbac` on Laravel: roles in the app's database, the roles and admins resources, the panel's own users and
-the `kabinet:super-admin` command.
+the `kabinet:user` command.
 
 ## Requirements
 

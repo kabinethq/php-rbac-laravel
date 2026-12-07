@@ -1,6 +1,6 @@
 {
     "name": "kabinet/rbac-laravel",
-    "description": "kabinet/rbac on Laravel: roles in the app's database, the roles and admins resources, the panel's own users, kabinet:super-admin (auto-discovered, with migrations).",
+    "description": "kabinet/rbac on Laravel: roles in the app's database, the roles and admins resources, the panel's own users, kabinet:user (auto-discovered, with migrations).",
     "type": "library",
     "license": "MIT",
     "keywords": [

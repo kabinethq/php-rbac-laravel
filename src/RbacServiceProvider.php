@@ -10,7 +10,7 @@ use Kabinet\Rbac\Store;
 
 /**
  * `kabinet/rbac` on Laravel (auto-discovered, next to `kabinet/laravel`'s provider): roles in this app's database,
- * `kabinet:super-admin`, and with `kabinet.users` = `kabinet` the panel's own users (`Admin`).
+ * `kabinet:user`, and with `kabinet.users` = `kabinet` the panel's own users (`Admin`).
  */
 final class RbacServiceProvider extends ServiceProvider
 {
@@ -34,7 +34,7 @@ final class RbacServiceProvider extends ServiceProvider
         });
 
         if ($this->app->runningInConsole()) {
-            $this->commands([SuperAdmin::class]);
+            $this->commands([UserCommand::class]);
         }
     }
 }

@@ -28,7 +28,7 @@ use Kabinet\Rbac\Laravel\HasRoles;
 use Kabinet\Rbac\Laravel\RbacServiceProvider;
 use Kabinet\Rbac\Laravel\Role;
 use Kabinet\Rbac\Laravel\RoleResource;
-use Kabinet\Rbac\Laravel\SuperAdmin;
+use Kabinet\Rbac\Laravel\UserCommand;
 use Kabinet\Rbac\Rbac;
 use Kabinet\Rbac\Store;
 
@@ -125,18 +125,21 @@ final class RbacTest extends TestCase
     {
         $ann = $this->user();
 
-        $this->artisan(SuperAdmin::class, ['email' => $ann->email])->assertSuccessful();
-        $this->artisan(SuperAdmin::class, ['email' => 'nobody@example.test'])->assertFailed();
+        $this->artisan(UserCommand::class, ['email' => $ann->email])->assertSuccessful();
+        $this->assertSame([], Role::permissionsOf((string) $ann->id));
+
+        $this->artisan(UserCommand::class, ['email' => $ann->email, '--admin' => true])->assertSuccessful();
+        $this->artisan(UserCommand::class, ['email' => 'nobody@example.test', '--admin' => true])->assertFailed();
 
         $this->assertSame([Rbac::ALL], Role::permissionsOf((string) $ann->id));
     }
 
     public function test_the_command_makes_an_existing_super_admin_role_grant_everything(): void
     {
-        Role::query()->create(['name' => SuperAdmin::ROLE, 'permissions' => ['posts.view']]);
+        Role::query()->create(['name' => UserCommand::ROLE, 'permissions' => ['posts.view']]);
         $ann = $this->user();
 
-        $this->artisan(SuperAdmin::class, ['email' => $ann->email])->assertSuccessful();
+        $this->artisan(UserCommand::class, ['email' => $ann->email, '--admin' => true])->assertSuccessful();
 
         $this->assertSame([Rbac::ALL], Role::permissionsOf((string) $ann->id));
     }
@@ -145,7 +148,7 @@ final class RbacTest extends TestCase
     {
         $this->app['config']->set('auth.providers.users', ['driver' => 'database', 'table' => 'users']);
 
-        $this->artisan(SuperAdmin::class, ['email' => 'ann@example.test'])
+        $this->artisan(UserCommand::class, ['email' => 'ann@example.test'])
             ->expectsOutputToContain('is not an Eloquent one')
             ->assertFailed();
     }
@@ -168,7 +171,7 @@ final class RbacTest extends TestCase
         $this->app['config']->set('auth.providers.kabinet', ['driver' => 'eloquent', 'model' => Admin::class]);
         $this->app['config']->set('auth.guards.kabinet.provider', 'kabinet');
 
-        $this->artisan(SuperAdmin::class, ['email' => 'root@example.test'])
+        $this->artisan(UserCommand::class, ['email' => 'root@example.test', '--admin' => true])
             ->expectsQuestion('Password (8+ characters)', 'long enough')
             ->expectsQuestion('Name', 'Root')
             ->assertSuccessful();
@@ -200,7 +203,7 @@ final class RbacTest extends TestCase
 
     public function test_one_may_grant_only_what_one_holds(): void
     {
-        $super = Role::query()->create(['name' => SuperAdmin::ROLE, 'permissions' => [Rbac::ALL]]);
+        $super = Role::query()->create(['name' => UserCommand::ROLE, 'permissions' => [Rbac::ALL]]);
         $viewer = Role::query()->create(['name' => 'Viewer', 'permissions' => ['posts.view']]);
         $this->signIn($this->holding(['roles.view', 'roles.create', 'roles.update', 'admins.view', 'admins.update', 'posts.view']));
         $own = Role::query()->where('name', 'Role 3')->sole();

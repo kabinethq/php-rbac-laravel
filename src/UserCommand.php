@@ -7,17 +7,17 @@ use Illuminate\Support\Facades\DB;
 use Kabinet\Rbac\Rbac;
 
 /**
- * `php artisan kabinet:super-admin ann@example.com`: gives a user the `Super admin` role (every permission), made
- * on first use. The first admin of a fresh install, who then hands out the rest in the panel. With the panel's
- * own users (`kabinet.users` = `kabinet`) a missing one is created, asking for the name and a password.
+ * `php artisan kabinet:user ann@example.com`: with the panel's own users (`kabinet.users` = `kabinet`) creates a
+ * missing one, asking for the name and a password. `--admin` also gives the user the `Super admin` role (every
+ * permission), made on first use: the first admin of a fresh install, who then hands out the rest in the panel.
  */
-final class SuperAdmin extends Command
+final class UserCommand extends Command
 {
     public const ROLE = 'Super admin';
 
-    protected $signature = 'kabinet:super-admin {email : The user\'s email}';
+    protected $signature = 'kabinet:user {email : The user\'s email} {--admin : Give the user every permission}';
 
-    protected $description = 'Give a user every kabinet permission';
+    protected $description = 'Create a kabinet user, or with --admin give one every permission';
 
     public function handle(): int
     {
@@ -38,6 +38,11 @@ final class SuperAdmin extends Command
         $user ??= $this->admin($email);
         if ($user === null) {
             return self::FAILURE;
+        }
+        if (! $this->option('admin')) {
+            $this->info("{$email} is a kabinet user.");
+
+            return self::SUCCESS;
         }
         // Whatever a role of that name granted so far: the command's promise is every permission.
         $role = Role::query()->updateOrCreate(['name' => self::ROLE], ['permissions' => [Rbac::ALL]]);
