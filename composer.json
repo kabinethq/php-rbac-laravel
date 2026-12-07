@@ -15,8 +15,8 @@
     "homepage": "https://kabinethq.com",
     "require": {
         "php": "^8.3",
-        "kabinet/rbac": "^0.1",
-        "kabinet/laravel": "^0.1.1"
+        "kabinet/rbac": "^0.2",
+        "kabinet/laravel": "^0.2"
     },
     "provide": {
         "kabinet/rbac-adapter": "1.0"
@@ -32,7 +32,7 @@
             "url": "../rbac",
             "options": {
                 "versions": {
-                    "kabinet/rbac": "0.1.0"
+                    "kabinet/rbac": "0.2.0"
                 }
             }
         }

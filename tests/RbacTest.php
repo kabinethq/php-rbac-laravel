@@ -19,7 +19,7 @@ use Kabinet\Laravel\Tests\Fixtures\Post;
 use Kabinet\Laravel\Tests\Fixtures\PostResource;
 use Kabinet\Laravel\Tests\Fixtures\User;
 use Kabinet\Laravel\Tests\TestCase;
-use Kabinet\Panel;
+use Kabinet\Kabinet;
 use Kabinet\Rbac\Catalog;
 use Kabinet\Rbac\Laravel\Admin;
 use Kabinet\Rbac\Laravel\AdminResource;
@@ -40,13 +40,13 @@ final class RbacTest extends TestCase
         parent::defineEnvironment($app);
         $app['config']->set('auth.providers.users.model', Member::class);
         $app->register(RbacServiceProvider::class);
-        $app->singleton(Panel::class, function ($app) {
-            $panel = (new Panel)->allow(fn (object $user) => true)
+        $app->singleton(Kabinet::class, function ($app) {
+            $kabinet = (new Kabinet)->allow(fn (object $user) => true)
                 ->resource(PostResource::class)->resource(NoteResource::class)
                 ->resource(RoleResource::class)->resource(AdminResource::class);
-            Rbac::enable($panel, $app->make(Store::class));
+            Rbac::enable($kabinet, $app->make(Store::class));
 
-            return $panel;
+            return $kabinet;
         });
     }
 
@@ -268,7 +268,7 @@ final class RbacTest extends TestCase
     public function test_a_module_s_permission_checks_by_name(): void
     {
         $ann = $this->holding(['billing.refund']);
-        $this->app->make(Panel::class);
+        $this->app->make(Kabinet::class);
 
         $this->assertTrue(Rbac::current()->allows($ann, 'billing.refund'));
         $this->assertFalse(Rbac::current()->allows($ann, 'billing.void'));

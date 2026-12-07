@@ -3,7 +3,7 @@
 namespace Kabinet\Rbac\Laravel;
 
 use Illuminate\Support\ServiceProvider;
-use Kabinet\Panel;
+use Kabinet\Kabinet;
 use Kabinet\Rbac\Catalog;
 use Kabinet\Rbac\Rbac;
 use Kabinet\Rbac\Store;
@@ -28,9 +28,9 @@ final class RbacServiceProvider extends ServiceProvider
     {
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
 
-        $this->callAfterResolving(Panel::class, function (Panel $panel) {
+        $this->callAfterResolving(Kabinet::class, function (Kabinet $kabinet) {
             // The app enabled RBAC while building the panel, if at all.
-            Rbac::of($panel)?->extend(fn (Catalog $catalog) => event(new BuildingPermissions($catalog)));
+            Rbac::of($kabinet)?->extend(fn (Catalog $catalog) => event(new BuildingPermissions($catalog)));
         });
 
         if ($this->app->runningInConsole()) {
